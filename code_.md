@@ -1,222 +1,80 @@
-import SwiftUI
-  import SwiftData
-  import PhotosUI
+1. .clipShape (쿠키 커터 🍪)
+"모양대로 잘라내기"
 
-  struct MemoWriteView: View {
-      @Environment(\.modelContext) private var modelContext
-      @Environment(\.dismiss) private var dismiss
-      @State private var content: String = ""
+역할: 뷰(이미지 등)를 원하는 모양(동그라미, 둥근 사각형 등)으로 잘라냅니다.
 
-      // 이미지 관련 State 추가
-      @State private var selectedImages: [PhotosPickerItem] = []
-      @State private var imageDataArray: [Data] = []
-      @State private var showCamera = false
+비유: 네모난 반죽(이미지) 위에 별 모양 쿠키 커터를 꾹 눌러서, 별 모양만 남기고 나머지는 버리는 것과 같습니다.
 
-      var memo: Memo?
+사용 전: 그냥 뾰족한 네모난 사진.
 
-      var body: some View {
-          NavigationStack {
-              VStack{
+사용 후: 동글동글하거나 원형으로 잘린 예쁜 사진.
 
-                  //insert text-content
-                  TextEditor(text: $content)
-                      .padding()
-                      .overlay(
-                          RoundedRectangle(cornerRadius: 8)
-                              .stroke(Color.gray, lineWidth: 1)
-                      )
-                      .padding()
+```Swift
 
-                  // 선택된 이미지 미리보기
-                  if !imageDataArray.isEmpty {
-                      ScrollView(.horizontal, showsIndicators: false) {
-                          HStack(spacing: 10) {
-                              ForEach(Array(imageDataArray.enumerated()),
-  id: \.offset) { index, imageData in
-                                  if let uiImage = UIImage(data: imageData)
-  {
-                                      Image(uiImage: uiImage)
-                                          .resizable()
-                                          .scaledToFill()
-                                          .frame(width: 100, height: 100)
+Image("myPhoto")
+    .clipShape(Circle()) // ✂️ 사진을 원형으로 싹둑!
+```
 
-  .clipShape(RoundedRectangle(cornerRadius: 8))
-                                          .overlay(
-                                              Button(action: {
-                                                  imageDataArray.remove(at:
-  index)
-                                              }) {
-                                                  Image(systemName:
-  "xmark.circle.fill")
 
-  .foregroundColor(.white)
+.overlay (투명 스티커/덮개 ✨)
 
-  .background(Color.black.opacity(0.6))
-                                                      .clipShape(Circle())
-                                              }
-                                              .padding(4),
-                                              alignment: .topTrailing
-                                          )
-                                  }
-                              }
-                          }
-                          .padding(.horizontal)
-                      }
-                      .frame(height: 120)
-                  }
+"위에 겹쳐 올리기"
 
-                  // 이미지 추가 버튼들
-                  HStack(spacing: 10) {
-                      // 라이브러리에서 선택
-                      PhotosPicker(
-                          selection: $selectedImages,
-                          maxSelectionCount: 10,
-                          matching: .images
-                      ) {
-                          HStack {
-                              Image(systemName: "photo.on.rectangle")
-                              Text("사진 선택")
-                          }
-                          .frame(maxWidth: .infinity)
-                          .padding()
-                          .background(Color(.systemGray6))
-                          .cornerRadius(10)
-                      }
+역할: 원래 있는 뷰 바로 위에 새로운 뷰를 겹쳐서 올립니다. 크기는 원래 뷰와 똑같이 맞춰집니다.
 
-                      // 카메라로 촬영
-                      Button(action: {
-                          showCamera = true
-                      }) {
-                          HStack {
-                              Image(systemName: "camera")
-                              Text("촬영")
-                          }
-                          .frame(maxWidth: .infinity)
-                          .padding()
-                          .background(Color(.systemGray6))
-                          .cornerRadius(10)
-                      }
-                  }
-                  .padding(.horizontal)
+비유: 사진 위에 투명한 유리판을 덮거나, 스티커를 붙이는 것입니다.
 
-                  Spacer()
+사용 예:
 
-              }//vstack
-              .navigationTitle(memo != nil ? "Editing Memo" : "New Memo")
-              .navigationBarTitleDisplayMode(.inline)
-              .toolbar{
-                  ToolbarItem(placement:.topBarLeading){
-                      Button("cancel"){
-                          dismiss()
-                      }
-                  }
+사진 테두리에 선 그리기 (사진 위에 선이 그려진 투명판을 덮음)
 
-                  ToolbarItem(placement:.topBarTrailing){
-                      Button("save"){
-                          saveMemo()
-                      }
-                      .disabled(content.isEmpty)
-                  }
-              }
-              .sheet(isPresented: $showCamera) {
-                  ImagePicker(imageDataArray: $imageDataArray)
-              }
-              .onChange(of: selectedImages) { oldValue, newValue in
-                  Task {
-                      for item in newValue {
-                          if let data = try? await
-  item.loadTransferable(type: Data.self) {
-                              imageDataArray.append(data)
-                          }
-                      }
-                      selectedImages.removeAll()
-                  }
-              }
-              .onAppear{
-                  if let existingMemo = memo {
-                      content = existingMemo.content
-                      imageDataArray = existingMemo.imageContent
-                  }
-              }
+사진 구석에 'New' 뱃지 달기
 
-          }//navigationstack
-      }
+영상 썸네일 위에 '▶️ 재생' 버튼 올리기
 
-      private func saveMemo() {
-          if let existingMemo = memo {
-              existingMemo.content = content
-              existingMemo.imageContent = imageDataArray
-              existingMemo.date = Date()
-          } else {
-              let newMemo = Memo(content: content, imageContent:
-  imageDataArray, date: Date())
-              modelContext.insert(newMemo)
-          }
-          dismiss()
-      }
-  }
+```Swift
 
-  2. 카메라용 UIImagePickerController 래퍼
+Image("myPhoto")
+    .overlay(
+        Text("NEW") // 🏷️ 사진 위에 글자 스티커 붙이기
+            .foregroundStyle(.white)
+    )
+```
 
-  같은 파일 아래에 추가:
 
-  // UIImagePickerController를 SwiftUI에서 사용하기 위한 래퍼
-  struct ImagePicker: UIViewControllerRepresentable {
-      @Binding var imageDataArray: [Data]
-      @Environment(\.dismiss) private var dismiss
+overlay : 객체의 위에 표시
+```Swift
 
-      func makeUIViewController(context: Context) -> UIImagePickerController
-   {
-          let picker = UIImagePickerController()
-          picker.sourceType = .camera
-          picker.delegate = context.coordinator
-          return picker
-      }
+.overlay(RoundedRectangle(cornerRadius: 8).stroke(colors.theme.secondColor))
+Image(uiImage: uiImage)
+    // ... (크기 설정)
+    .clipShape(RoundedRectangle(cornerRadius: 8))
+    .overlay(
+        RoundedRectangle(cornerRadius: 8)
+            // 색을 채우는데, 30%만 칠하기 (뒤에 비침)
+            .fill(colors.theme.secondColor.opacity(0.3))
+    )
 
-      func updateUIViewController(_ uiViewController: 
-  UIImagePickerController, context: Context) {}
 
-      func makeCoordinator() -> Coordinator {
-          Coordinator(self)
-      }
+```
 
-      class Coordinator: NSObject, UIImagePickerControllerDelegate, 
-  UINavigationControllerDelegate {
-          let parent: ImagePicker
+```Swift
+.background(RoundedRectangle(cornerRadius: 8).stroke(colors.theme.secondColor))
+```
+background : 객체의 뒤에 표시
 
-          init(_ parent: ImagePicker) {
-              self.parent = parent
-          }
+```Swift
+Image(uiImage: uiImage)
+    // 1. 뒤에 배경색 깔기
+    .background(colors.theme.secondColor)
+    .clipShape(RoundedRectangle(cornerRadius: 8))
+    // 2. 위에 테두리 그리기
+    .overlay(
+        RoundedRectangle(cornerRadius: 8)
+            .stroke(colors.theme.mainColor, lineWidth: 1)
+    )
+```
 
-          func imagePickerController(_ picker: UIImagePickerController, 
-  didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey : 
-  Any]) {
-              if let image = info[.originalImage] as? UIImage,
-                 let data = image.jpegData(compressionQuality: 0.8) {
-                  parent.imageDataArray.append(data)
-              }
-              parent.dismiss()
-          }
 
-          func imagePickerControllerDidCancel(_ picker: 
-  UIImagePickerController) {
-              parent.dismiss()
-          }
-      }
-  }
 
-  주요 기능:
-
-  1. PhotosPicker - 복수 이미지 선택 (최대 10개)
-  2. ImagePicker - 카메라로 한 장씩 촬영
-  3. 미리보기 - 선택된 이미지를 가로 스크롤로 확인
-  4. 삭제 - 각 이미지에 X 버튼으로 제거 가능
-  5. 저장 - imageDataArray를 Memo의 imageContent에 저장
-
-  이 코드를 복사해서 MemoWriteView.swift에 적용하시면 됩니다!
-
-───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
->  
-───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-  ? for shortcuts
 

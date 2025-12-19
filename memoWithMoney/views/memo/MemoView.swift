@@ -16,7 +16,7 @@ struct MemoView: View {
     
     var body: some View {
         NavigationStack{
-            VStack(spacing: 14){
+            VStack(spacing: 1){
                 List{
                     ForEach(memos){memo in
                         NavigationLink(destination:MemoWriteView(memo: memo)){
@@ -50,7 +50,6 @@ struct MemoView: View {
                 }
                  */
             }
-            .padding()
             .navigationTitle("Memo List2")
             
         }
@@ -69,19 +68,41 @@ struct MemoView: View {
 
 struct MemoRow: View{
     let memo: Memo
-    
+    @EnvironmentObject var colors: ColorManager
     var body: some View{
-        VStack(alignment: .leading, spacing: 5){
+        VStack(alignment: .leading){
             Text(memo.date, format: Date.FormatStyle(date: .numeric, time: .standard))
                 .font(.caption)
                 .foregroundColor(.gray)
                 .frame(maxWidth: .infinity,alignment: .trailing)
+                .padding(1)
             
             Text(memo.content)
                 .font(Font.body.bold())
-                .lineLimit(1)
+                .lineLimit(2)
+            
+            if !memo.imageContent.isEmpty{
+                ScrollView(.horizontal){
+                    HStack{
+                        ForEach(memo.imageContent, id: \.self){data in
+                            if let uiImage = UIImage(data: data){
+                                Image(uiImage: uiImage)
+                                    .resizable()
+                                    .scaledToFit()
+                                    .frame(width: 70, height: 70)
+                                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                                    .overlay(
+                                    RoundedRectangle(cornerRadius: 8)
+                                        .stroke(Color.gray.opacity(0.2), lineWidth: 1)
+                                )
+                            }
+                        }
+                    }
+                }
+                .background(colors.theme.mainColor.opacity(0.2))
+                .clipShape(RoundedRectangle(cornerRadius: 3))
+            }
         }
-        .padding()
     }
 }
 

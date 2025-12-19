@@ -18,7 +18,8 @@ struct MemoWriteView: View {
     // for view
     @State private var selectedImages: [UIImage] = []
     // for data
-    @State private var photosPickerImages: [PhotosPickerItem] = []
+    @State private var photosPickerItems: [PhotosPickerItem] = []
+    @State private var viewingImageItem: SelectedImage?
     
     var memo: Memo?
     
@@ -35,18 +36,35 @@ struct MemoWriteView: View {
                     )
                     .padding()
                 
-                //insert photo-content
-                Button(action:{print("사진 추가 기능")}){
+                if !selectedImages.isEmpty{
+                    ScrollView(.horizontal, showsIndicators: false){
+                        HStack{
+                            ForEach(selectedImages,id: \.self){ image in
+                                Image(uiImage: image)
+                                    .resizable()
+                                    .scaledToFit()
+                                    .frame(width: 100, height: 100)
+                                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                                    .onTapGesture {
+                                        viewingImageItem = SelectedImage(image: image)//탭하면 상세보기 변수에 쏙 넣음
+                                    }
+                            }
+                        }//HStack
+                    }//ScrollVIew
+                    .padding(.horizontal)
+                }
+                // photosPicker
+                // selection: $photosPickerItems -> insert data selected photos
+                PhotosPicker(selection: $photosPickerItems){
                     HStack{
-                        Image(systemName: "photo")
-                        Text("사진 추가")
+                        Image(systemName:"photo.fill")
+                        Text("Select Photos")
                     }
-                    .frame(maxWidth:.infinity)
-                    .padding()
-                    .background(Color(.systemGray6))
-                    .cornerRadius(10)
                 }
                 .padding()
+                
+                
+                
                 Spacer()
                 
             }//vstack
@@ -69,26 +87,64 @@ struct MemoWriteView: View {
             .onAppear{
                 if let existingMemo = memo {
                     content = existingMemo.content
+                    
+                    // 저장된 Data 배열을 UIImage 배열로 변환해서 화면에 표시
+                    // compactMap: nil인 경우는 제외하고 변환 성공한 것만 담음
+                    selectedImages = existingMemo.imageContent.compactMap{
+                        UIImage(data: $0)
+                    }
+                }
+            } // onAppear
+            
+            .onChange(of: photosPickerItems){
+                Task{
+                    for item in photosPickerItems {
+                        if let data = try? await item.loadTransferable(type: Data.self),
+                           let image = UIImage(data:data){
+                            selectedImages.append(image)
+                        }
+                    }
+                    // 로딩이 끝나면 픽커를 비운다
+                    photosPickerItems.removeAll()
+                    
                 }
             }
             
+            .fullScreenCover(item: $viewingImageItem){
+                item in
+                MemoImageView(image: item.image){
+                    deleteImage(item.image)// onDelete: 여기 중괄호 안의 코드가 '삭제' 버튼 눌렸을 때 실행됩니다.
+                }
+            }
         }//navigationstack
     }
     
     private func saveMemo() {
+        
+        let imageDataArray = selectedImages.compactMap { $0.jpegData(compressionQuality: 0.8) }
+        
         if let existingMemo = memo {
             existingMemo.content = content
+            existingMemo.imageContent = imageDataArray
             existingMemo.date = Date()
         }else{
-            let newMemo = Memo(content: content,date:Date())
+            let newMemo = Memo(content: content,imageContent: imageDataArray,date:Date())
             modelContext.insert(newMemo)
         }
         dismiss()
     }
     
+    private func deleteImage(_ image: UIImage){
+        if let index = selectedImages.firstIndex(of: image){
+            selectedImages.remove(at: index)
+        }
+    }
+    
     
 }
 
-#Preview {
-    MemoWriteView()
+
+struct SelectedImage: Identifiable {
+    let id = UUID()
+    let image: UIImage
 }
